@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Live Coloring Book Studio</title>
+<style>
+:root{
+  --ink:#111;--paper:#fff;--soft:#f6f6f6;--line:#d7d7d7;--muted:#666;
+  --good:#137333;--warn:#b45f00;--blue:#1a73e8;--shadow:0 8px 22px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+body{min-height:100vh}
+button,input,textarea,select{font:inherit}
+button{
+  border:2px solid var(--ink);background:#fff;color:#111;border-radius:16px;
+  padding:.78rem 1rem;cursor:pointer;font-weight:800;box-shadow:0 3px 0 #111;
+}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #111}
+button.primary{background:#111;color:#fff}
+button.soft{background:var(--soft)}
+button.small{padding:.55rem .7rem;border-radius:12px;font-size:.9rem}
+button.active{outline:4px solid #ffe45c;background:#fff7b3}
+input,textarea,select{
+  width:100%;border:2px solid #222;border-radius:14px;padding:.8rem;background:#fff;
+}
+textarea{min-height:92px;resize:vertical}
+label{font-weight:800;font-size:.92rem}
+.help{color:var(--muted);font-size:.9rem;line-height:1.35}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.panel{
+  border:3px solid #111;border-radius:26px;background:#fff;padding:18px;
+  box-shadow:var(--shadow);margin-bottom:16px;
+}
+.header{
+  display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap
+}
+.logo{
+  display:flex;align-items:center;gap:10px;font-weight:900;font-size:1.25rem
+}
+.logoBadge{
+  width:44px;height:44px;border:3px solid #111;border-radius:15px;display:grid;place-items:center;
+  background:linear-gradient(135deg,#fff,#eee)
+}
+.grid{display:grid;gap:12px}
+.formGrid{grid-template-columns:1fr}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.msg{min-height:24px;font-weight:800;color:var(--warn)}
+.msg.good{color:var(--good)}
+#landing{padding-top:18px}
+.hero{
+  min-height:88vh;display:grid;align-items:center
+}
+.hero h1{font-size:clamp(2rem,6vw,4rem);line-height:1;margin:.2rem 0}
+.heroText{font-size:1.05rem;color:#333;line-height:1.5;max-width:760px}
+.assumption{
+  border:2px dashed #111;border-radius:18px;padding:12px;background:#fafafa;font-weight:700
+}
+#app{display:none}
+.topbar{
+  position:sticky;top:0;z-index:5;background:#fff;border-bottom:3px solid #111;
+  padding:10px 0;margin-bottom:14px
+}
+.mainGrid{display:grid;gap:16px;grid-template-columns:1fr}
+.toolbar{
+  display:grid;gap:12px
+}
+.palette{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:8px
+}
+.swatch{
+  min-height:44px;border-radius:14px;border:3px solid #111;box-shadow:0 3px 0 #111;padding:0
+}
+.swatch.active{outline:4px solid #ffe45c}
+.sizeBox{display:grid;gap:8px}
+input[type="range"]{accent-color:#111}
+.canvasShell{
+  background:#fdfdfd;border:3px solid #111;border-radius:28px;padding:12px;overflow:hidden
+}
+.canvasTop{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px
+}
+.canvasWrap{
+  width:100%;background:#fff;border:2px solid #111;border-radius:22px;overflow:hidden;
+  touch-action:none;position:relative
+}
+#colorCanvas{
+  display:block;width:100%;height:auto;background:#fff;touch-action:none;cursor:crosshair
+}
+.badge{
+  display:inline-flex;align-items:center;gap:6px;border:2px solid #111;border-radius:999px;
+  padding:.38rem .65rem;font-weight:900;background:#fff
+}
+.previewCard{
+  border:2px solid #111;border-radius:20px;padding:14px;background:#fafafa
+}
+#previewImg{
+  width:100%;border:2px solid #111;border-radius:18px;background:white;display:block
+}
+.progress{
+  height:14px;border:2px solid #111;border-radius:999px;overflow:hidden;background:#fff
+}
+.progress span{display:block;height:100%;width:0;background:#111;transition:.2s}
+.kidNote{
+  font-size:.95rem;background:#fff8cf;border:2px solid #111;border-radius:16px;padding:10px;font-weight:700
+}
+.actions{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px
+}
+.hiddenFile{position:absolute;left:-9999px;width:1px;height:1px}
+footer{padding:28px 0;color:#555;text-align:center}
+.printOnly{display:none}
+@media(min-width:760px){
+  .formGrid{grid-template-columns:1fr 1fr}
+  .mainGrid{grid-template-columns:300px 1fr 300px;align-items:start}
+  .toolbar,.sideSticky{position:sticky;top:92px}
+  .actions{grid-template-columns:1fr}
+}
+@media(max-width:759px){
+  .topbar .row{width:100%}
+  .topbar button{flex:1}
+}
+@media print{
+  body{background:#fff}
+  #landing,.topbar,.toolbar,.sideSticky,.canvasTop,.noPrint,footer{display:none!important}
+  #app{display:block!important}
+  .wrap{max-width:none;padding:0}
+  .mainGrid{display:block}
+  .panel,.canvasShell{border:0;box-shadow:none;padding:0;margin:0}
+  .canvasWrap{border:2px solid #111;border-radius:18px;max-width:720px;margin:0 auto}
+  .printOnly{display:block;text-align:center;margin:0 0 12px}
+  .printOnly h1{margin:.2rem 0}
+}
+</style>
+</head>
+<body>
+<section id="landing">
+  <div class="wrap hero">
+    <div class="panel">
+      <div class="logo"><span class="logoBadge">🎨</span><span>Live Coloring Book Studio</span></div>
+      <h1>Color, save, and print a kid-friendly coloring page.</h1>
+      <p class="heroText">Add student details first so the finished page is easy to identify when printed or exported. Then color the demo woodworking mascot page, upload a new picture, write a tiny story note, and save the finished artwork.</p>
+      <div class="assumption">Default demo: a clean black-and-white plank-and-tools coloring page inspired by the uploaded image.</div>
+      <div class="grid formGrid" style="margin-top:16px">
+        <div><label for="student">Student name</label><input id="student" autocomplete="name" placeholder="Example: Mia" /></div>
+        <div><label for="group">Class or group</label><input id="group" placeholder="Example: Art Club" /></div>
+        <div><label for="project">Project title</label><input id="project" placeholder="Example: Brave Builder Board" /></div>
+        <div><label for="theme">Story or activity theme</label><input id="theme" placeholder="Example: Helpful workshop tools" /></div>
+        <div><label for="age">Target age</label><input id="age" placeholder="Example: 5–10" /></div>
+        <div><label for="goal">Goal</label><input id="goal" placeholder="Example: Practice careful coloring" /></div>
+        <div><label for="mood">Style mood</label><input id="mood" placeholder="Clean black and white, simple, friendly" /></div>
+        <div><label for="teacher">Teacher or creator note</label><input id="teacher" placeholder="Example: Use bright colors and add a note." /></div>
+      </div>
+      <p class="help">These fields appear in the saved summary and print view so student work stays organized.</p>
+      <div class="row">
+        <button class="primary" id="startBtn">Start Coloring</button>
+        <button id="sampleBtn">Sample Data</button>
+        <button id="clearLandingBtn" class="soft">Clear</button>
+      </div>
+      <div id="landingMsg" class="msg" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<main id="app">
+  <div class="topbar">
+    <div class="wrap header">
+      <div class="logo"><span class="logoBadge">🖍️</span><span id="liveTitle">Coloring Project</span></div>
+      <div class="row noPrint">
+        <button class="small" id="printBtn">Print</button>
+        <button class="small" id="savePngBtn">Save PNG</button>
+        <button class="small" id="downloadHtmlBtn">Download HTML</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="printOnly">
+      <h1 id="printTitle">Coloring Project</h1>
+      <p id="printMeta"></p>
+    </div>
+
+    <div class="mainGrid">
+      <aside class="panel toolbar noPrint" aria-label="Coloring tools">
+        <h2 style="margin-top:0">Tools</h2>
+        <input id="uploadInput" class="hiddenFile" type="file" accept="image/*" />
+        <button id="uploadBtn" class="primary">Upload Picture</button>
+        <button id="brushBtn" class="active">Brush</button>
+        <button id="eraserBtn">Eraser</button>
+        <button id="undoBtn">Undo</button>
+
+        <div>
+          <label>Colors</label>
+          <div class="palette" id="palette"></div>
+        </div>
+
+        <div class="sizeBox">
+          <label for="brushSize">Brush size: <span id="sizeLabel">18</span></label>
+          <input id="brushSize" type="range" min="4" max="58" value="18" />
+        </div>
+
+        <div class="sizeBox">
+          <label for="outlineStrength">Outline darkness</label>
+          <input id="outlineStrength" type="range" min="55" max="100" value="92" />
+        </div>
+
+        <button id="clearColorsBtn" class="soft">Clear Colors</button>
+        <button id="resetDemoBtn" class="soft">Reset Demo Page</button>
+        <div id="toolMsg" class="msg good" role="status"></div>
+      </aside>
+
+      <section class="canvasShell">
+        <div class="canvasTop noPrint">
+          <span class="badge">Mode: <span id="modeLabel">Brush</span></span>
+          <span class="badge">Color: <span id="colorLabel">Blue</span></span>
+        </div>
+        <div class="canvasWrap">
+          <canvas id="colorCanvas" width="900" height="1200" aria-label="Coloring canvas"></canvas>
+        </div>
+      </section>
+
+      <aside class="sideSticky">
+        <div class="panel noPrint">
+          <h2 style="margin-top:0">My Work</h2>
+          <label for="titleEdit">Title</label>
+          <input id="titleEdit" />
+
+          <label for="items" style="margin-top:10px;display:block">Characters or items</label>
+          <textarea id="items" placeholder="Wood board&#10;Hammer&#10;Workbench"></textarea>
+
+          <label for="notes" style="margin-top:10px;display:block">Story note</label>
+          <textarea id="notes" placeholder="Write one sentence about your coloring page."></textarea>
+
+          <label for="steps" style="margin-top:10px;display:block">Activity steps</label>
+          <textarea id="steps"></textarea>
+
+          <div class="kidNote">Tip: Use the brush for color and the eraser to clean up little spots.</div>
+        </div>
+
+        <div class="panel noPrint">
+          <h2 style="margin-top:0">Preview</h2>
+          <img id="previewImg" alt="Small preview of finished coloring page" />
+          <p class="help" id="previewText"></p>
+          <div class="progress" aria-label="project progress"><span id="progressBar"></span></div>
+        </div>
+
+        <div class="panel noPrint">
+          <h2 style="margin-top:0">Save & Share</h2>
+          <div class="actions">
+            <button id="copyBtn">Copy Summary</button>
+            <button id="saveLocalBtn">Save Locally</button>
+            <button id="loadLocalBtn">Load Saved Work</button>
+            <button id="downloadJsonBtn">Download JSON</button>
+            <button id="resetAllBtn" class="soft">Reset App</button>
+          </div>
+          <div id="saveMsg" class="msg good" role="status"></div>
+        </div>
+      </aside>
+    </div>
+    <footer>Made for simple classroom coloring, printing, and student-friendly creative work.</footer>
+  </div>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const storeKey = "liveColoringBookStudio_v1";
+  const appState = {
+    meta:{student:"",group:"",project:"",theme:"",age:"",goal:"",mood:"",teacher:""},
+    color:"#2196f3",
+    colorName:"Blue",
+    mode:"brush",
+    brushSize:18,
+    outline:0.92,
+    baseSrc:"",
+    baseType:"demo",
+    notes:"",
+    items:"Wood board\nHammer\nWorkbench\nSaw\nNails",
+    steps:"1. Pick three happy colors.\n2. Color the main character first.\n3. Add a story note before saving.",
+    history:[]
+  };
+
+  const colors = [
+    ["#2196f3","Blue"],["#f44336","Red"],["#ff9800","Orange"],["#ffeb3b","Yellow"],["#4caf50","Green"],["#9c27b0","Purple"],
+    ["#e91e63","Pink"],["#795548","Brown"],["#9e9e9e","Gray"],["#000000","Black"],["#ffffff","White"],["#ffd6a5","Peach"]
+  ];
+
+  const canvas = $("colorCanvas");
+  const ctx = canvas.getContext("2d",{willReadFrequently:true});
+  const colorLayer = document.createElement("canvas");
+  colorLayer.width = canvas.width; colorLayer.height = canvas.height;
+  const cctx = colorLayer.getContext("2d",{willReadFrequently:true});
+  const baseImg = new Image();
+  let drawing = false, last = null, previewTimer = null;
+
+  function demoSVG(){
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200">
+      <rect width="900" height="1200" fill="white"/>
+      <rect x="55" y="45" width="790" height="1110" rx="145" fill="white" stroke="#111" stroke-width="8"/>
+      <path d="M335 190 Q345 150 390 150 L575 150 Q620 150 650 170 L710 195 Q728 202 728 218 L682 920 Q678 965 640 968 L330 938 Q295 934 300 890 Z" fill="white" stroke="#111" stroke-width="8" stroke-linejoin="round"/>
+      <path d="M390 155 C395 300 360 425 380 585 C395 720 360 790 370 930 M445 152 C455 330 430 455 445 620 C460 760 425 825 435 945 M535 153 C525 315 545 490 532 650 C520 795 550 875 540 958 M606 160 C605 330 620 505 605 690 C590 805 615 895 603 965 M660 174 C640 315 675 430 648 555 C625 670 660 800 635 960" fill="none" stroke="#111" stroke-width="3"/>
+      <ellipse cx="405" cy="320" rx="60" ry="75" fill="white" stroke="#111" stroke-width="7"/>
+      <ellipse cx="518" cy="315" rx="62" ry="78" fill="white" stroke="#111" stroke-width="7"/>
+      <ellipse cx="407" cy="325" rx="20" ry="36" fill="#111"/>
+      <ellipse cx="520" cy="325" rx="22" ry="38" fill="#111"/>
+      <path d="M360 250 Q380 208 425 200 Q445 212 430 228 Q395 250 370 260 Q350 267 360 250Z" fill="white" stroke="#111" stroke-width="7"/>
+      <path d="M510 205 Q560 214 590 256 Q595 272 575 265 Q532 252 505 232 Q492 220 510 205Z" fill="white" stroke="#111" stroke-width="7"/>
+      <path d="M392 405 Q455 380 505 405" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/>
+      <path d="M395 450 Q450 422 515 452" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/>
+      <path d="M405 500 Q470 455 540 505 Q585 545 555 590 Q515 635 455 602 Q405 585 405 500Z" fill="#111"/>
+      <path d="M478 573 Q520 545 558 588 Q523 600 478 573Z" fill="white"/>
+      <ellipse cx="360" cy="600" rx="26" ry="55" fill="white" stroke="#111" stroke-width="5"/>
+      <ellipse cx="360" cy="600" rx="10" ry="28" fill="white" stroke="#111" stroke-width="4"/>
+      <ellipse cx="658" cy="355" rx="18" ry="42" fill="white" stroke="#111" stroke-width="4"/>
+      <path d="M300 630 Q225 720 208 860" fill="none" stroke="#111" stroke-width="28" stroke-linecap="round"/>
+      <path d="M210 855 Q175 842 160 875 Q150 905 180 925 Q215 945 248 920 Q268 900 250 875" fill="white" stroke="#111" stroke-width="8" stroke-linecap="round"/>
+      <path d="M185 875 Q172 905 185 928 M215 873 Q205 908 215 935 M242 875 Q252 905 238 928" fill="none" stroke="#111" stroke-width="6" stroke-linecap="round"/>
+      <path d="M680 605 Q710 725 790 655" fill="none" stroke="#111" stroke-width="28" stroke-linecap="round"/>
+      <path d="M735 548 L795 540 Q858 555 878 610 Q880 632 855 627 Q825 585 790 585 L760 590Z" fill="white" stroke="#111" stroke-width="8" stroke-linejoin="round"/>
+      <rect x="765" y="625" width="45" height="170" rx="18" fill="white" stroke="#111" stroke-width="8" transform="rotate(-7 788 710)"/>
+      <rect x="710" y="545" width="35" height="58" rx="14" fill="white" stroke="#111" stroke-width="8" transform="rotate(-15 727 574)"/>
+      <path d="M760 665 Q825 645 835 700 Q844 750 790 740 Q748 735 760 665Z" fill="white" stroke="#111" stroke-width="8"/>
+      <path d="M748 685 Q735 732 773 756 M795 670 Q815 708 800 744" fill="none" stroke="#111" stroke-width="6" stroke-linecap="round"/>
+      <path d="M386 935 Q370 1040 376 1075" fill="none" stroke="#111" stroke-width="25" stroke-linecap="round"/>
+      <path d="M540 955 Q540 1040 560 1080" fill="none" stroke="#111" stroke-width="25" stroke-linecap="round"/>
+      <path d="M260 1080 Q290 1010 370 1025 Q425 1038 430 1105 Q380 1155 280 1130 Q248 1120 260 1080Z" fill="white" stroke="#111" stroke-width="8"/>
+      <path d="M455 1085 Q480 1018 558 1032 Q622 1045 625 1108 Q580 1165 475 1135 Q445 1125 455 1085Z" fill="white" stroke="#111" stroke-width="8"/>
+      <path d="M270 1105 Q345 1130 415 1098 M465 1110 Q535 1130 610 1098 M335 1038 Q360 1050 382 1068 M520 1040 Q545 1055 568 1075" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+      <path d="M95 690 L290 705 L275 890 L80 870 Z" fill="white" stroke="#111" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M135 360 L220 362 L175 900 L90 890 Z M220 425 L265 425 L255 890 L200 900 Z" fill="white" stroke="#111" stroke-width="7"/>
+      <path d="M145 370 C125 520 125 650 105 880 M190 370 C175 520 170 690 155 895 M235 430 C235 600 225 760 220 890" fill="none" stroke="#111" stroke-width="3"/>
+      <path d="M700 680 L855 695 L842 1015 L705 995 Z" fill="white" stroke="#111" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M705 680 L850 695 M720 730 L835 743 M725 792 L825 805" fill="none" stroke="#111" stroke-width="4"/>
+      <rect x="705" y="655" width="80" height="26" fill="white" stroke="#111" stroke-width="5"/>
+      <path d="M782 205 L820 205 Q835 205 835 222 L835 545 L792 515 L792 390 L760 355 L782 325Z" fill="white" stroke="#111" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M783 300 L834 300 M790 370 L828 370 M790 395 L828 395 M790 420 L828 420 M790 445 L828 445 M790 470 L828 470" fill="none" stroke="#111" stroke-width="5"/>
+      <path d="M120 210 Q120 190 140 190 Q160 190 160 210 L160 300 Q160 315 145 315 L145 400 L140 410 L135 400 L135 315 Q120 315 120 300Z" fill="white" stroke="#111" stroke-width="7"/>
+      <path d="M135 315 L160 315" fill="none" stroke="#111" stroke-width="5"/>
+      <path d="M160 1000 L300 945 M287 930 L312 965" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/>
+      <ellipse cx="315" cy="940" rx="12" ry="20" fill="white" stroke="#111" stroke-width="5"/>
+      <path d="M150 1025 h8 M220 1128 h8 M670 1010 h8 M735 1108 h10 M690 1028 h4" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  function defaultSrc(){
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(demoSVG());
+  }
+
+  function setMessage(el,msg,isGood){
+    el.textContent = msg || "";
+    el.className = "msg" + (isGood ? " good" : "");
+    if(msg){ setTimeout(()=>{ if(el.textContent===msg) el.textContent=""; },2800); }
+  }
+
+  function fillSample(){
+    $("student").value = "Mia";
+    $("group").value = "Art Club";
+    $("project").value = "Brave Builder Board";
+    $("theme").value = "A funny workshop character";
+    $("age").value = "5–10";
+    $("goal").value = "Color carefully and tell a tiny story.";
+    $("mood").value = "Clean black and white, simple, kid-friendly";
+    $("teacher").value = "Try at least four colors and save your work.";
+    setMessage($("landingMsg"),"Sample details added.",true);
+  }
+
+  function clearLanding(){
+    ["student","group","project","theme","age","goal","mood","teacher"].forEach(id=>$(id).value="");
+    setMessage($("landingMsg"),"Fields cleared.",true);
+  }
+
+  function startApp(){
+    const required = [$("student").value.trim(), $("project").value.trim()];
+    if(!required[0] || !required[1]){
+      setMessage($("landingMsg"),"Please add a student name and project title.",false);
+      return;
+    }
+    ["student","group","project","theme","age","goal","mood","teacher"].forEach(id=>appState.meta[id]=$(id).value.trim());
+    $("landing").style.display="none";
+    $("app").style.display="block";
+    $("titleEdit").value = appState.meta.project;
+    $("items").value = appState.items;
+    $("notes").value = appState.notes;
+    $("steps").value = appState.steps;
+    loadBase(defaultSrc(),"demo",true);
+    updateMeta();
+    setTimeout(()=>canvas.scrollIntoView({behavior:"smooth",block:"center"}),120);
+  }
+
+  function makePalette(){
+    const pal = $("palette");
+    pal.innerHTML = "";
+    colors.forEach(([hex,name],i)=>{
+      const b = document.createElement("button");
+      b.className = "swatch" + (i===0 ? " active" : "");
+      b.style.background = hex;
+      b.title = name;
+      b.setAttribute("aria-label",name);
+      b.addEventListener("click",()=>{
+        appState.color = hex; appState.colorName = name;
+        document.querySelectorAll(".swatch").forEach(x=>x.classList.remove("active"));
+        b.classList.add("active");
+        $("colorLabel").textContent = name;
+      });
+      pal.appendChild(b);
+    });
+  }
+
+  function pushHistory(){
+    try{
+      appState.history.push(colorLayer.toDataURL("image/png"));
+      if(appState.history.length>12) appState.history.shift();
+    }catch(e){}
+  }
+
+  function undo(){
+    if(!appState.history.length){ setMessage($("toolMsg"),"Nothing to undo yet.",false); return; }
+    const url = appState.history.pop();
+    const img = new Image();
+    img.onload = () => {
+      cctx.clearRect(0,0,colorLayer.width,colorLayer.height);
+      cctx.drawImage(img,0,0);
+      render();
+      setMessage($("toolMsg"),"Last color move undone.",true);
+    };
+    img.src = url;
+  }
+
+  function loadBase(src,type,clearColors){
+    appState.baseSrc = src;
+    appState.baseType = type || "upload";
+    baseImg.onload = ()=>{
+      if(clearColors) cctx.clearRect(0,0,colorLayer.width,colorLayer.height);
+      render();
+      updatePreview();
+      setMessage($("toolMsg"), type==="demo" ? "Demo page ready." : "Picture uploaded.", true);
+    };
+    baseImg.onerror = ()=>setMessage($("toolMsg"),"That image could not be opened.",false);
+    baseImg.src = src;
+  }
+
+  function drawContained(context,img){
+    const cw = canvas.width, ch = canvas.height;
+    const scale = Math.min(cw/img.width, ch/img.height);
+    const w = img.width*scale, h = img.height*scale;
+    const x = (cw-w)/2, y = (ch-h)/2;
+    context.drawImage(img,x,y,w,h);
+  }
+
+  function render(){
+    ctx.save();
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle="#fff"; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(colorLayer,0,0);
+    if(baseImg.complete && baseImg.naturalWidth){
+      ctx.globalAlpha = appState.outline;
+      ctx.globalCompositeOperation = "multiply";
+      drawContained(ctx,baseImg);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    schedulePreview();
+  }
+
+  function getPoint(ev){
+    const r = canvas.getBoundingClientRect();
+    const p = ev.touches ? ev.touches[0] : ev;
+    return {x:(p.clientX-r.left)*(canvas.width/r.width), y:(p.clientY-r.top)*(canvas.height/r.height)};
+  }
+
+  function drawLine(a,b){
+    cctx.save();
+    cctx.lineCap="round"; cctx.lineJoin="round";
+    cctx.lineWidth=appState.brushSize;
+    if(appState.mode==="eraser"){
+      cctx.globalCompositeOperation="destination-out";
+      cctx.strokeStyle="rgba(0,0,0,1)";
+    }else{
+      cctx.globalCompositeOperation="source-over";
+      cctx.strokeStyle=appState.color;
+    }
+    cctx.beginPath(); cctx.moveTo(a.x,a.y); cctx.lineTo(b.x,b.y); cctx.stroke();
+    cctx.restore();
+  }
+
+  function down(ev){
+    ev.preventDefault();
+    pushHistory();
+    drawing=true;
+    last=getPoint(ev);
+    drawLine(last,last);
+    render();
+  }
+  function move(ev){
+    if(!drawing) return;
+    ev.preventDefault();
+    const p=getPoint(ev);
+    drawLine(last,p);
+    last=p;
+    render();
+  }
+  function up(){
+    if(!drawing) return;
+    drawing=false; last=null; updatePreview();
+  }
+
+  function updateMeta(){
+    appState.meta.project = $("titleEdit").value.trim() || appState.meta.project || "Coloring Project";
+    appState.items = $("items").value;
+    appState.notes = $("notes").value;
+    appState.steps = $("steps").value;
+    $("liveTitle").textContent = appState.meta.project;
+    $("printTitle").textContent = appState.meta.project;
+    $("printMeta").textContent = `${appState.meta.student || "Student"} • ${appState.meta.group || "Class"} • ${new Date().toLocaleDateString()}`;
+    const filled = [appState.meta.student,appState.meta.group,appState.meta.project,appState.items,appState.notes].filter(x=>String(x||"").trim()).length;
+    $("progressBar").style.width = Math.min(100,filled*20) + "%";
+    $("previewText").textContent = `${appState.meta.student || "Student"} • ${appState.meta.group || "Class"} • ${appState.meta.theme || "Coloring activity"}`;
+    schedulePreview();
+  }
+
+  function schedulePreview(){
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(updatePreview,180);
+  }
+
+  function updatePreview(){
+    try{ $("previewImg").src = canvas.toDataURL("image/png"); }catch(e){}
+  }
+
+  function projectData(){
+    updateMeta();
+    return {
+      app:"Live Coloring Book Studio",
+      savedAt:new Date().toISOString(),
+      meta:appState.meta,
+      color:appState.color,
+      colorName:appState.colorName,
+      brushSize:appState.brushSize,
+      outline:appState.outline,
+      baseSrc:appState.baseSrc,
+      baseType:appState.baseType,
+      colorLayer:colorLayer.toDataURL("image/png"),
+      notes:appState.notes,
+      items:appState.items,
+      steps:appState.steps
+    };
+  }
+
+  function summaryText(){
+    const d = projectData();
+    return `Live Coloring Book Studio
+Student: ${d.meta.student || ""}
+Class/Group: ${d.meta.group || ""}
+Project: ${d.meta.project || ""}
+Theme: ${d.meta.theme || ""}
+Age: ${d.meta.age || ""}
+Goal: ${d.meta.goal || ""}
+Style mood: ${d.meta.mood || ""}
+Teacher note: ${d.meta.teacher || ""}
+Items:
+${d.items || ""}
+Story note:
+${d.notes || ""}
+Saved: ${new Date(d.savedAt).toLocaleString()}`;
+  }
+
+  function downloadBlob(name,type,content){
+    const blob = new Blob([content],{type});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);
+  }
+
+  function savePNG(){
+    render();
+    canvas.toBlob(blob=>{
+      if(!blob){ downloadBlob("coloring-page.txt","text/plain","PNG export was not available in this browser."); return; }
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download=(appState.meta.project || "coloring-page").replace(/[^\w-]+/g,"_")+".png";
+      document.body.appendChild(a);a.click();
+      setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);
+      setMessage($("saveMsg"),"PNG saved.",true);
+    },"image/png");
+  }
+
+  function downloadJSON(){
+    downloadBlob("coloring-project.json","application/json",JSON.stringify(projectData(),null,2));
+    setMessage($("saveMsg"),"Project JSON downloaded.",true);
+  }
+
+  async function copySummary(){
+    const text = summaryText();
+    try{
+      await navigator.clipboard.writeText(text);
+      setMessage($("saveMsg"),"Summary copied.",true);
+    }catch(e){
+      const t=document.createElement("textarea");
+      t.value=text; document.body.appendChild(t); t.select();
+      document.execCommand("copy"); t.remove();
+      setMessage($("saveMsg"),"Summary copied.",true);
+    }
+  }
+
+  function saveLocal(){
+    try{
+      localStorage.setItem(storeKey,JSON.stringify(projectData()));
+      setMessage($("saveMsg"),"Saved in this browser.",true);
+    }catch(e){ setMessage($("saveMsg"),"Local save is full or blocked.",false); }
+  }
+
+  function restoreData(d){
+    if(!d || !d.meta){ setMessage($("saveMsg"),"No saved project found.",false); return; }
+    Object.assign(appState.meta,d.meta);
+    appState.color=d.color || "#2196f3";
+    appState.colorName=d.colorName || "Blue";
+    appState.brushSize=d.brushSize || 18;
+    appState.outline=Number(d.outline || .92);
+    appState.notes=d.notes || "";
+    appState.items=d.items || "";
+    appState.steps=d.steps || "";
+    ["student","group","project","theme","age","goal","mood","teacher"].forEach(id=>{ if($(id)) $(id).value=appState.meta[id]||""; });
+    $("titleEdit").value=appState.meta.project || "Coloring Project";
+    $("notes").value=appState.notes; $("items").value=appState.items; $("steps").value=appState.steps;
+    $("brushSize").value=appState.brushSize; $("sizeLabel").textContent=appState.brushSize;
+    $("outlineStrength").value=Math.round(appState.outline*100);
+    const img = new Image();
+    img.onload=()=>{
+      cctx.clearRect(0,0,colorLayer.width,colorLayer.height);
+      cctx.drawImage(img,0,0);
+      loadBase(d.baseSrc || defaultSrc(), d.baseType || "demo", false);
+      updateMeta();
+      $("landing").style.display="none"; $("app").style.display="block";
+      setMessage($("saveMsg"),"Saved work loaded.",true);
+    };
+    img.onerror=()=>loadBase(d.baseSrc || defaultSrc(), d.baseType || "demo", true);
+    img.src=d.colorLayer || blankLayer();
+  }
+
+  function blankLayer(){
+    const temp=document.createElement("canvas");
+    temp.width=canvas.width; temp.height=canvas.height;
+    return temp.toDataURL("image/png");
+  }
+
+  function loadLocal(){
+    try{
+      const raw=localStorage.getItem(storeKey);
+      if(!raw){ setMessage($("saveMsg"),"No saved project found.",false); return; }
+      restoreData(JSON.parse(raw));
+    }catch(e){ setMessage($("saveMsg"),"Saved work could not be loaded.",false); }
+  }
+
+  function clearColors(){
+    pushHistory();
+    cctx.clearRect(0,0,colorLayer.width,colorLayer.height);
+    render();
+    setMessage($("toolMsg"),"Colors cleared.",true);
+  }
+
+  function resetDemo(){
+    pushHistory();
+    loadBase(defaultSrc(),"demo",true);
+  }
+
+  function resetAll(){
+    if(!confirm("Reset the app and return to the first screen?")) return;
+    try{ localStorage.removeItem(storeKey); }catch(e){}
+    cctx.clearRect(0,0,colorLayer.width,colorLayer.height);
+    appState.history=[];
+    $("app").style.display="none";
+    $("landing").style.display="block";
+    clearLanding();
+    setMessage($("landingMsg"),"Ready for a new coloring project.",true);
+  }
+
+  function downloadHTML(){
+    const data = projectData();
+    const safe = JSON.stringify(data).replace(/</g,"\\u003c");
+    let html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    html = html.replace("</head>", `<script>window.__COLORING_SNAPSHOT__=${safe};<\/script></head>`);
+    downloadBlob("coloring-book-studio-snapshot.html","text/html",html);
+    setMessage($("saveMsg"),"HTML snapshot downloaded.",true);
+  }
+
+  function uploadImage(file){
+    if(!file) return;
+    if(!file.type.startsWith("image/")){ setMessage($("toolMsg"),"Please choose an image file.",false); return; }
+    const reader = new FileReader();
+    reader.onload = e => {
+      pushHistory();
+      loadBase(String(e.target.result),"upload",true);
+    };
+    reader.onerror = () => setMessage($("toolMsg"),"Upload failed.",false);
+    reader.readAsDataURL(file);
+  }
+
+  function setMode(mode){
+    appState.mode=mode;
+    $("modeLabel").textContent = mode==="eraser" ? "Eraser" : "Brush";
+    $("brushBtn").classList.toggle("active",mode==="brush");
+    $("eraserBtn").classList.toggle("active",mode==="eraser");
+  }
+
+  function initEvents(){
+    $("sampleBtn").addEventListener("click",fillSample);
+    $("clearLandingBtn").addEventListener("click",clearLanding);
+    $("startBtn").addEventListener("click",startApp);
+    $("uploadBtn").addEventListener("click",()=>$("uploadInput").click());
+    $("uploadInput").addEventListener("change",e=>uploadImage(e.target.files[0]));
+    $("brushBtn").addEventListener("click",()=>setMode("brush"));
+    $("eraserBtn").addEventListener("click",()=>setMode("eraser"));
+    $("undoBtn").addEventListener("click",undo);
+    $("clearColorsBtn").addEventListener("click",clearColors);
+    $("resetDemoBtn").addEventListener("click",resetDemo);
+    $("printBtn").addEventListener("click",()=>{render();window.print();});
+    $("savePngBtn").addEventListener("click",savePNG);
+    $("downloadJsonBtn").addEventListener("click",downloadJSON);
+    $("copyBtn").addEventListener("click",copySummary);
+    $("saveLocalBtn").addEventListener("click",saveLocal);
+    $("loadLocalBtn").addEventListener("click",loadLocal);
+    $("resetAllBtn").addEventListener("click",resetAll);
+    $("downloadHtmlBtn").addEventListener("click",downloadHTML);
+    $("brushSize").addEventListener("input",e=>{
+      appState.brushSize=Number(e.target.value); $("sizeLabel").textContent=appState.brushSize;
+    });
+    $("outlineStrength").addEventListener("input",e=>{
+      appState.outline=Number(e.target.value)/100; render();
+    });
+    ["titleEdit","items","notes","steps"].forEach(id=>$(id).addEventListener("input",updateMeta));
+    canvas.addEventListener("pointerdown",down);
+    canvas.addEventListener("pointermove",move);
+    window.addEventListener("pointerup",up);
+    canvas.addEventListener("touchstart",down,{passive:false});
+    canvas.addEventListener("touchmove",move,{passive:false});
+    window.addEventListener("touchend",up);
+  }
+
+  function init(){
+    makePalette();
+    initEvents();
+    const boot = window.__COLORING_SNAPSHOT__;
+    if(boot){ restoreData(boot); }
+    else{
+      baseImg.onload=render;
+      baseImg.src=defaultSrc();
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
